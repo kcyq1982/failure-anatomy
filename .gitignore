@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+work/
+data/
+paper.docx
+*.docx
+!figures/*.png

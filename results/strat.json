@@ -1,0 +1,55 @@
+{
+ "n_samples": 77216,
+ "stride": 6,
+ "k_folds": 5,
+ "methods": [
+  "APFNet",
+  "DMCNet",
+  "MANet",
+  "MANet++"
+ ],
+ "features": [
+  "disp1",
+  "disp2",
+  "dscale",
+  "dar",
+  "selfov",
+  "jit5",
+  "flip",
+  "relscale"
+ ],
+ "auc_all_cv": 0.6653349696479077,
+ "auc_fold_mean": 0.6658288599314619,
+ "auc_fold_std": 0.014090757659644649,
+ "by_shape": {
+  "lost": {
+   "auc": 0.6923936662094676,
+   "n_pos": 14501,
+   "n_neg": 52194
+  },
+  "drift": {
+   "auc": 0.6252868750117334,
+   "n_pos": 5364,
+   "n_neg": 52194
+  },
+  "scale": {
+   "auc": 0.6309040642357023,
+   "n_pos": 5157,
+   "n_neg": 52194
+  },
+  "all": {
+   "auc": 0.6653349696479077,
+   "n_pos": 25022,
+   "n_neg": 52194
+  }
+ },
+ "notes": [],
+ "by_method": {
+  "APFNet": 0.6893971797205994,
+  "DMCNet": 0.6849212472341912,
+  "MANet": 0.6074341883256898,
+  "MANet++": 0.6718882825539052
+ },
+ "lost_gap": -0.06710679119773422,
+ "hypothesis_supported": false
+}
