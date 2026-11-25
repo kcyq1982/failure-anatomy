@@ -135,14 +135,16 @@ def main():
         print("[fail] 缺图:", miss)
         return 1
 
-    # 补充材料：三个 JSON（每个数字的来源）+ 三张表
-    for name in ("anatomy.json", "boxfeat.json", "strat.json"):
+    # 补充材料：四个 JSON（每个数字的来源）+ 表格文件
+    # loto.json 一定在：它在的结果（表 3c 与摘要里的 0.661）是审稿人会追的那条，
+    # 缺了就等于正文有个数没有来源。
+    for name in ("anatomy.json", "boxfeat.json", "strat.json", "loto.json"):
         src = os.path.join(WORK, name)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(OUT, "Supplementary", name))
     for name in sorted(os.listdir(TAB)):
         shutil.copy2(os.path.join(TAB, name), os.path.join(OUT, "Supplementary", name))
-    print("  -> Supplementary/（3 个 JSON + 6 个表格文件）")
+    print("  -> Supplementary/（4 个 JSON + 6 个表格文件）")
 
     note = u"""上传顺序（SIVP / Editorial Manager）
 
@@ -153,7 +155,7 @@ def main():
                              —— Figure，一张一个文件，按 Fig1..Fig7 顺序传。
                                 系统只收位图时改传 Figures_png/ 里的同名文件。
 5. Supplementary/            —— Supplementary Material，可选。
-                                这三个 JSON 是论文里每个数字的原始来源，传上去能挡掉
+                                这四个 JSON 是论文里每个数字的原始来源，传上去能挡掉
                                 "data not available" 这类意见。
 
 不要在正文里保留作者信息以外的任何草稿标记；稿子里的红字、DRAFT 已全部清除。

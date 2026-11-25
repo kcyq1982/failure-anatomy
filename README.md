@@ -19,6 +19,7 @@ code/
   anatomy.py               failure rate along size / motion / time, failure shapes
   boxfeat.py               8 box-dynamics features, grouped 5-fold CV, AUC
   strat_eval.py            AUC split by failure shape and by tracker
+  loto_eval.py             leave-one-tracker-out CV (Table 3c)
   lamre_cpu.py             tiny NumPy MLP (no deep-learning framework needed)
   make_anatomy_figures.py  Fig. 2 - Fig. 7
   make_fig2_pipeline.py    Fig. 1
@@ -28,6 +29,7 @@ results/
   anatomy.json             per-bin failure rates, shape composition, method agreement
   boxfeat.json             single-feature AUC, cross-validated AUC, calibration
   strat.json               AUC by failure shape, AUC by tracker
+  loto.json                leave-one-tracker-out AUC, per held-out tracker
 figures/                   Fig. 1 - Fig. 7, 600 dpi PNG + vector PDF
 tables/                    Table 1 - 3, markdown + csv
 ```
@@ -45,6 +47,7 @@ tables/                    Table 1 - 3, markdown + csv
 | 8-feature MLP, AUC at t | 0.669 (fold 0.670 +- 0.014) |
 | AUC at t+1 | 0.669 |
 | AUC on abrupt loss / drift / scale mismatch | 0.692 / 0.625 / 0.631 |
+| AUC with a whole tracker held out of training | 0.661 (0.591 - 0.694), -0.009 |
 
 The last row is the boundary the paper is about: a predictor built only from the tracker's own
 boxes sees failures that announce themselves in the trajectory, and is blind by construction to
@@ -72,6 +75,7 @@ python prepare_real_data.py --pkl data/RGBT234_ALL.pkl --res data/results --out 
 python anatomy.py  --work work
 python boxfeat.py  --work work --stride 6 --epochs 700
 python strat_eval.py --work work
+python loto_eval.py  --work work            # optional; build_manuscript.py degrades gracefully
 python make_anatomy_figures.py --anatomy work/anatomy.json --boxfeat work/boxfeat.json \
                                --strat work/strat.json --out figures
 python make_fig2_pipeline.py   --work work --out figures
@@ -81,9 +85,9 @@ python build_manuscript.py     --work work --fig figures --out paper.docx
 python verify_manuscript.py    --docx paper.docx --work work   # 交稿前体检，见下
 ```
 
-`verify_manuscript.py` re-checks the generated manuscript against the JSON results: 29 headline
+`verify_manuscript.py` re-checks the generated manuscript against the JSON results: 37 headline
 values must appear verbatim, every number in the abstract must appear in the body, no hedging
-words that overclaim, seven figures and four tables, figure numbers strictly increasing, and no
+words that overclaim, seven figures and five tables, figure numbers strictly increasing, and no
 figure wider than the text block. Exit code 0 means the text has not drifted from the data.
 
 `prepare_real_data.py`, `anatomy.py`, `boxfeat.py` and `strat_eval.py` each carry a

@@ -59,6 +59,13 @@ TNEXT = BF["targets"]["next"]
 BYSHAPE = ST.get("by_shape", {})
 BYMETH = ST.get("by_method", {})
 
+# 留一跟踪器交叉验证（loto_eval.py 的输出）。仓库使用者没跑过就没有这个文件，
+# 所以按可选处理；缺文件时正文里的那一段会自动跳过，不会留下空数字。
+_LOTO_PATH = os.path.join(WORK, "loto.json")
+LOTO = (json.load(io.open(_LOTO_PATH, encoding="utf-8"))
+        if os.path.isfile(_LOTO_PATH) else None)
+LOTOM = (LOTO or {}).get("by_method", {})
+
 N_FRAMES = OV[METHODS[0]]["n_frames"]
 N_SEQ = OV[METHODS[0]]["n_seq"]
 
@@ -84,6 +91,8 @@ AUC_NOW = TNOW["auc_pooled"]
 AUC_NEXT = TNEXT["auc_pooled"]
 AUC_STD = TNOW["auc_std_fold"]
 A_SHAPE = {k: (BYSHAPE.get(k) or {}).get("auc") for k in ("lost", "drift", "scale")}
+# 与表 3b 的 pooled 值同源同库（都是 boxfeat 那 78,004 帧），可以直接相减
+LOTO_DROP = (AUC_NOW - LOTO["mean"]) if (LOTO and LOTO.get("mean")) else None
 JAC_MIN = min(p["jaccard"] for p in PAIRS)
 JAC_MAX = max(p["jaccard"] for p in PAIRS)
 KAP_MIN = min(p["kappa"] for p in PAIRS)
@@ -99,7 +108,9 @@ def f2(x):
 
 
 def f3(x):
-    return "%.3f" % x
+    # loto.json 是可选的，仓库使用者没跑过留一实验时这里会收到 None，
+    # 直接格式化会炸，所以统一退化成一个占位符。
+    return "n/a" if x is None else "%.3f" % x
 
 
 def thou(x):
@@ -412,32 +423,29 @@ def build():
     r.font.size = Pt(11)
 
     P(doc,
-      "Reported progress in RGB-T tracking is summarised by a single pair of numbers per "
-      "benchmark, which hides where the remaining failures actually occur. We take RGBT234, "
-      "the official annotations of its %s sequences and %s frames, together with the per-frame "
-      "outputs released by four published trackers (APFNet, DMCNet, MANet and MANet++), and "
-      "dissect every frame. We first establish that the dissection stands on the right "
-      "convention: our recomputed MPR and MSR fall within 0.31 to 1.77 points of the published "
-      "values for all eight entries, and the ranking of the four trackers is unchanged. "
-      "The dissection then shows that failure is neither uniform nor random. It rises "
-      "monotonically from %s%% over the first fifth of a sequence to %s%% over the last, a "
-      "factor of %s, and this temporal drift survives when target size and motion are "
-      "controlled. Failure also concentrates on small targets (%s%% below 16 px against %s%% "
-      "between 100 and 250 px) and on fast frames (%s%% to %s%% across the displacement range). "
-      "Sequence-level averages, however, predict sequence difficulty poorly "
-      "(Spearman rho = -0.13 for size, 0.14 for motion), so the structure has to be exploited "
-      "per frame rather than per sequence. Splitting failures by geometry yields three shapes, "
-      "of which complete loss accounts for 54 to 62%%. An eight-dimensional feature vector "
-      "computed only from a tracker's own output boxes, with no access to image content, "
-      "predicts failure with AUC %s under grouped five-fold cross-validation (%s +- %s), and "
-      "with AUC %s one frame ahead. The predictor is not uniformly good, and that is the point: "
-      "it reaches AUC %s on abrupt losses but only %s and %s on slow drift and scale mismatch. "
-      "The gradual failures, roughly two fifths of all failures, are invisible to a geometric "
-      "signal by construction. We state this boundary explicitly, since it determines what a "
-      "lightweight gate can and cannot do without appearance evidence."
+      "Progress in RGB-T tracking is summarised by one precision and one success "
+      "number per benchmark, which hides where the remaining failures occur. We take RGBT234, "
+      "its official annotations for %s sequences and %s frames, and the per-frame outputs "
+      "released by four published trackers (APFNet, DMCNet, MANet and MANet++), and dissect "
+      "every frame. Recomputing the reported metrics under the twenty-one-point protocol "
+      "reproduces all eight published values to within 0.31 to 1.77 points. Failure is "
+      "neither uniform nor random. It "
+      "rises from %s%% over the first fifth of a sequence to %s%% over the last, a factor of "
+      "%s, and the growth survives control for size and motion. It concentrates on "
+      "small targets (%s%% below 16 px against %s%% between 100 and 250 px) and on fast frames "
+      "(%s%% to %s%%), yet sequence-level averages predict sequence difficulty poorly (Spearman "
+      "rho -0.13 for size, 0.14 for motion), so the structure must be exploited per frame. "
+      "Complete loss accounts for 54 to 62%% of failures. Eight statistics computed only from a "
+      "tracker's own output boxes, with no image access, predict failure at AUC %s under "
+      "grouped five-fold cross-validation (fold spread %s) and %s one frame ahead; removing an "
+      "entire tracker from training leaves %s, a drop of %s. The predictor reaches AUC %s on "
+      "abrupt losses but only %s and %s on slow drift and scale mismatch. Those two shapes, "
+      "roughly two fifths of all failures, are invisible to geometry by construction, which "
+      "fixes what a lightweight gate can do without appearance evidence."
       % (thou(N_SEQ), thou(N_FRAMES), f1(POS_FIRST), f1(POS_LAST), f1(POS_RATIO),
          f1(SIZE_LO), f1(SIZE_HI), f1(DISP_LO), f1(DISP_HI),
-         f3(AUC_NOW), f3(TNOW["auc_mean_fold"]), f3(AUC_STD), f3(AUC_NEXT),
+         f3(AUC_NOW), f3(AUC_STD), f3(AUC_NEXT),
+         f3((LOTO or {}).get("mean")), f3(LOTO_DROP),
          f3(A_SHAPE["lost"]), f3(A_SHAPE["drift"]), f3(A_SHAPE["scale"])))
 
     p = doc.add_paragraph()
@@ -987,6 +995,35 @@ def build():
          f3(max(BYMETH.values()) - min(BYMETH.values())),
          f3(min(A_SHAPE["lost"] - A_SHAPE["drift"], A_SHAPE["lost"] - A_SHAPE["scale"])),
          f3(max(A_SHAPE["lost"] - A_SHAPE["drift"], A_SHAPE["lost"] - A_SHAPE["scale"]))))
+
+    if LOTO:
+        trows3 = [[m, f3(LOTOM[m]), thou(LOTO["n_train"][m]), thou(LOTO["n_test"][m])]
+                  for m in METHODS if m in LOTOM]
+        trows3.append(["Mean over the four held-out runs", f3(LOTO["mean"]),
+                       thou(LOTO["n_train_mean"]), thou(LOTO["n_test_mean"])])
+        TABLE(doc, ["Tracker held out of training", "AUC on its frames",
+                    "Training frames", "Test frames"], trows3,
+              "Table 3c Leave-one-tracker-out cross-validation. The held-out tracker "
+              "contributes no frame to training, and the feature standardisation is computed "
+              "from the remaining three trackers only. The sample is the same %s frames as "
+              "Table 3b, so the mean can be compared directly with the pooled column there."
+              % thou(BF["n_samples"]),
+              aligns=["l", "r", "r", "r"], fontsize=8.4, col_w=[6.8, 3.4, 3.2, 2.8])
+
+        P(doc,
+          "The sharper version of that check removes the tracker from the fitting rather than "
+          "from the reporting split. In Table 3c the held-out method contributes no frame and "
+          "no standardisation statistic to the fit, so nothing specific to its update rule can "
+          "be memorised. AUC on the unseen tracker is %s for APFNet, %s for DMCNet, %s for "
+          "MANet++ and %s for MANet, a mean of %s against %s for the pooled five-fold model, a "
+          "loss of %s. Two of the four held-out runs are in fact slightly above their "
+          "within-training counterparts, which is what a signal carried by geometry rather than "
+          "by method identity looks like. The protocol still covers four trackers from a single "
+          "benchmark, so it bounds method-specific overfitting; it does not establish transfer "
+          "to an unseen architecture, and we do not claim that it does."
+          % (f3(LOTOM.get("APFNet")), f3(LOTOM.get("DMCNet")),
+             f3(LOTOM.get("MANet++")), f3(LOTOM.get("MANet")),
+             f3(LOTO["mean"]), f3(AUC_NOW), f3(LOTO_DROP)))
 
     P(doc,
       "The mechanism is straightforward once stated. A box that has jumped away from the target "

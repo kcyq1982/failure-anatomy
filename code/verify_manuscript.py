@@ -13,7 +13,7 @@ verify_manuscript.py  --  投稿前机器体检
 1. 关键值必须出现：论文里立论用的那十几个数，必须在正文里以 JSON 算出的字面形式出现。
 2. 摘要中的数字必须能在正文里找到（防止摘要与正文各说一套）。
 3. 禁用措辞：simulat / synthetic / mock / our method / outperform / improve / SOTA。
-4. 结构：图 7 张、按 Fig. 1..7 顺序首现、表 4 张、图宽不超版心。
+4. 结构：图 7 张、按 Fig. 1..7 顺序首现、表 5 张、图宽不超版心。
 
 用法
 ----
@@ -75,7 +75,7 @@ def f3(x):
     return "%.3f" % x
 
 
-def expected_values(an, bf, st):
+def expected_values(an, bf, st, loto=None):
     """从三个 JSON 算出论文里必须出现的字面值。
 
     每条是 (标签, 字面串)。只挑立论用的，不追求覆盖全部。
@@ -134,6 +134,15 @@ def expected_values(an, bf, st):
     for m, a in st["by_method"].items():
         v.append(("AUC %s" % m, f3(a)))
 
+    # 留一跟踪器：均值得进摘要，逐方法与降幅得进 §4.6 与表 3c
+    if loto:
+        v.append(("LOTO 均值", f3(loto["mean"])))
+        v.append(("LOTO 降幅", f3(now["auc_pooled"] - loto["mean"])))
+        v.append(("LOTO 训练帧", "{:,}".format(int(loto["n_train_mean"]))))
+        v.append(("LOTO 测试帧", "{:,}".format(int(loto["n_test_mean"]))))
+        for m, a in loto["by_method"].items():
+            v.append(("LOTO %s" % m, f3(a)))
+
     return v
 
 
@@ -147,6 +156,8 @@ def main():
     an = json.load(io.open(os.path.join(a.work, "anatomy.json"), encoding="utf-8"))
     bf = json.load(io.open(os.path.join(a.work, "boxfeat.json"), encoding="utf-8"))
     st = json.load(io.open(os.path.join(a.work, "strat.json"), encoding="utf-8"))
+    _lp = os.path.join(a.work, "loto.json")
+    loto = json.load(io.open(_lp, encoding="utf-8")) if os.path.isfile(_lp) else None
 
     paras, cells, doc = load_docx(a.docx)
     body = body_text(paras)
@@ -162,10 +173,11 @@ def main():
     # ---- 1 关键值
     print("[1] 关键值必须出现在正文")
     missing = []
-    for label, lit in expected_values(an, bf, st):
+    for label, lit in expected_values(an, bf, st, loto):
         if lit not in corpus:
             missing.append("%s=%s" % (label, lit))
-    ok &= chk("关键值 %d 项" % len(expected_values(an, bf, st)), not missing,
+    _ev = expected_values(an, bf, st, loto)
+    ok &= chk("关键值 %d 项" % len(_ev), not missing,
               "" if not missing else "缺 " + ", ".join(missing[:6]))
 
     # ---- 2 摘要 ⊆ 正文
@@ -194,7 +206,7 @@ def main():
     print("[4] 结构与排版")
     imgs = [r for r in doc.part.rels.values() if "image" in r.reltype]
     ok &= chk("插图 7 张", len(imgs) == 7, "实际 %d" % len(imgs))
-    ok &= chk("表格 4 张", len(doc.tables) == 4, "实际 %d" % len(doc.tables))
+    ok &= chk("表格 5 张", len(doc.tables) == 5, "实际 %d" % len(doc.tables))
 
     order, seen = [], set()
     for m in re.finditer(r"Fig\. (\d)\b", body):
