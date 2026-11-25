@@ -27,6 +27,9 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 ROOT = os.environ.get("ANATOMY_ROOT", r"C:/Users/Administrator/Desktop/RGBT跟踪课题")
+# 代码仓库地址：Data availability 里必须真实可访问。
+# push 到自己的账号后，用环境变量覆盖即可，别去正文里找字符串改。
+REPO_URL = os.environ.get("ANATOMY_REPO", "https://github.com/rgbt-anatomy/failure-anatomy")
 
 # 路径一律可覆盖，默认值只对作者的机器成立。
 # 仓库里的用法：python build_manuscript.py --work work --fig figures --out paper.docx
@@ -725,9 +728,9 @@ def build():
       "which a gated tracker can consume in three ways: as a multiplier on the learning rate of "
       "the appearance model, as an input to the fusion weight together with image-derived "
       "statistics, or as a trigger for a wider search window. This paper evaluates only whether "
-      "the scalar carries information; whether a specific gate built on it improves a specific "
-      "tracker is a separate question that requires the images and a training budget, and is "
-      "left to Sect. 4.7.")
+      "the scalar carries information; whether a specific gate built on it raises the score of a "
+      "specific tracker is a separate question that requires the images and a training budget, "
+      "and is left to Sect. 4.7.")
 
     # ---------------- 4 Experiments ----------------
     H(doc, "4 Experiments")
@@ -1096,7 +1099,7 @@ def build():
         "https://github.com/Alexadlu/MANet_pp. All analysis code, including annotation export, "
         "format normalisation, failure anatomy, feature extraction, grouped cross-validation "
         "and figure generation, is available at "
-        "https://github.com/rgbt-anatomy/failure-anatomy together with the intermediate JSON "
+        + REPO_URL + " together with the intermediate JSON "
         "files from which every number and figure in this paper is regenerated.")
     r2.font.size = Pt(10)
 
