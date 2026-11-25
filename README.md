@@ -78,7 +78,13 @@ python make_fig2_pipeline.py   --work work --out figures
 python make_tables.py          --anatomy work/anatomy.json --boxfeat work/boxfeat.json \
                                --strat work/strat.json --out tables
 python build_manuscript.py     --work work --fig figures --out paper.docx
+python verify_manuscript.py    --docx paper.docx --work work   # 交稿前体检，见下
 ```
+
+`verify_manuscript.py` re-checks the generated manuscript against the JSON results: 29 headline
+values must appear verbatim, every number in the abstract must appear in the body, no hedging
+words that overclaim, seven figures and four tables, figure numbers strictly increasing, and no
+figure wider than the text block. Exit code 0 means the text has not drifted from the data.
 
 `prepare_real_data.py`, `anatomy.py`, `boxfeat.py` and `strat_eval.py` each carry a
 `--selftest` switch that checks the pieces that are easy to get wrong (score conventions,
