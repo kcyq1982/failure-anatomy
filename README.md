@@ -24,7 +24,8 @@ code/
   make_anatomy_figures.py  Fig. 2 - Fig. 7
   make_fig2_pipeline.py    Fig. 1
   make_tables.py           Tables 1-3 as markdown + csv
-  build_manuscript.py      assembles the .docx from results/*.json
+  build_manuscript.py      assembles the .docx from results/*.json (--style sivp | jei)
+  refs_spie.py             the reference list in SPIE style, same entries, same order
 results/
   anatomy.json             per-bin failure rates, shape composition, method agreement
   boxfeat.json             single-feature AUC, cross-validated AUC, calibration
@@ -52,6 +53,15 @@ tables/                    Table 1 - 3, markdown + csv
 The last row is the boundary the paper is about: a predictor built only from the tracker's own
 boxes sees failures that announce themselves in the trajectory, and is blind by construction to
 the ones that do not.
+
+## Two journal versions from one text
+
+`--style sivp` gives A4, single column, 10.5 pt, single spacing and Springer-style
+references. `--style jei` gives US Letter, single column, 10 pt, double spacing, page numbers
+in the footer, SPIE-style references (`refs_spie.py`) and figure/table captions with a period
+after the number. Neither is double-column: SPIE typesets the printed version itself, and the
+submission copy is single-column by design. Only the layout layer differs, so the two files
+cannot drift apart in content.
 
 ## Data you have to fetch yourself
 
@@ -81,7 +91,8 @@ python make_anatomy_figures.py --anatomy work/anatomy.json --boxfeat work/boxfea
 python make_fig2_pipeline.py   --work work --out figures
 python make_tables.py          --anatomy work/anatomy.json --boxfeat work/boxfeat.json \
                                --strat work/strat.json --out tables
-python build_manuscript.py     --work work --fig figures --out paper.docx
+python build_manuscript.py     --work work --fig figures --out paper.docx            # A4, Springer
+python build_manuscript.py     --work work --fig figures --style jei --out paper_jei.docx
 python verify_manuscript.py    --docx paper.docx --work work   # 交稿前体检，见下
 ```
 

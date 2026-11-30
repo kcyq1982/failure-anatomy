@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-build_manuscript.py  --  生成可投版稿件 04_Manuscript_Failure_Anatomy.docx
+build_manuscript.py  --  生成可投版稿件（两套版式，同一批文字）
+
+  --style sivp   04_Manuscript_Failure_Anatomy.docx
+                 A4 单栏、10.5 pt、单倍行距、Springer 参考文献体例（SIVP 投稿版）
+  --style jei    04_Manuscript_JEI.docx
+                 US Letter、单栏、10 pt、双倍行距、页脚页码、SPIE 参考文献体例，
+                 图表题注编号后加句点（J. Electron. Imaging 投稿版）
 
 设计原则
 --------
@@ -36,13 +42,25 @@ REPO_URL = os.environ.get("ANATOMY_REPO", "https://github.com/rgbt-anatomy/failu
 _ap = argparse.ArgumentParser(description="assemble the manuscript from results/*.json")
 _ap.add_argument("--work", default=os.environ.get("ANATOMY_WORK", r"D:/rgbt_data/work"))
 _ap.add_argument("--fig", default=os.environ.get("ANATOMY_FIG", os.path.join(ROOT, "figures_v2")))
-_ap.add_argument("--out", default=os.environ.get("ANATOMY_OUT",
-                                                os.path.join(ROOT, "04_Manuscript_Failure_Anatomy.docx")))
+_ap.add_argument("--out", default=os.environ.get("ANATOMY_OUT"))
+_ap.add_argument("--style", default=os.environ.get("ANATOMY_STYLE", "sivp"),
+                 choices=("sivp", "jei"),
+                 help="sivp: A4 单栏 10.5pt（Springer SIVP 投稿版）；"
+                      "jei: US Letter、10pt、双倍行距、页脚页码、SPIE 体例（J. Electron. Imaging 投稿版）")
 ARGS, _UNKNOWN = _ap.parse_known_args()
+
+STYLE = ARGS.style
 
 WORK = ARGS.work
 FIG = ARGS.fig
-OUT = ARGS.out
+OUT = ARGS.out or os.path.join(
+    ROOT, "04_Manuscript_Failure_Anatomy.docx" if STYLE == "sivp" else "04_Manuscript_JEI.docx")
+
+# SPIE 体例的参考文献。缺这个模块时退回 Springer 体例，不至于生成失败。
+try:
+    from refs_spie import SPIE_REFS
+except Exception:                                    # noqa: BLE001
+    SPIE_REFS = None
 
 # ---------------------------------------------------------------- 数据
 AN = json.load(io.open(os.path.join(WORK, "anatomy.json"), encoding="utf-8"))
@@ -132,22 +150,64 @@ def set_cell_border(cell, **kw):
     tcPr.append(borders)
 
 
+def _page_number_footer(section):
+    """页脚居中页码。SPIE 的送审稿要求整篇带页码，编辑按页指点意见。"""
+    p = section.footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run()
+    r.font.size = Pt(10)
+    r.font.name = "Times New Roman"
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), "PAGE")
+    t = OxmlElement("w:t")
+    t.text = "1"
+    rr = OxmlElement("w:r")
+    rr.append(t)
+    fld.append(rr)
+    p._p.append(fld)
+
+
+def _single_line(p):
+    """表内、图内、题注一律单倍行距。
+
+    JEI 版正文是双倍行距，但 Word 会把段落的行距规则也套到内嵌图片那一行上：
+    一张 15.8 cm 宽的图在双倍行距段落里会占掉两倍高度，图还没排进去页面就满了。
+    表格行同理，双倍行距会把六行表撑成半页。所以这些块显式改回单倍。
+    """
+    p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
+    return p
+
+
 def setup(doc):
+    """两套版式：SIVP（Springer，A4 单栏）与 JEI（SPIE，Letter 单栏双倍行距）。
+
+    JEI 这一套按 SPIE 的送审要求来：单栏、双倍行距、整篇页码、Letter 纸。
+    印出来的双栏版由 SPIE 排版部门做，作者不需要也不能提前排成双栏。
+    """
     st = doc.styles["Normal"]
     st.font.name = "Times New Roman"
-    st.font.size = Pt(10.5)
+    st.font.size = Pt(10.5 if STYLE == "sivp" else 10)
     st.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
     pf = st.paragraph_format
     pf.space_before = Pt(0)
-    pf.space_after = Pt(6)
-    pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+    pf.space_after = Pt(6 if STYLE == "sivp" else 0)
+    pf.line_spacing_rule = (WD_LINE_SPACING.SINGLE if STYLE == "sivp"
+                            else WD_LINE_SPACING.DOUBLE)
     for s in doc.sections:
-        s.page_width = Cm(21.0)
-        s.page_height = Cm(29.7)
-        s.left_margin = Cm(2.4)
-        s.right_margin = Cm(2.4)
-        s.top_margin = Cm(2.4)
-        s.bottom_margin = Cm(2.4)
+        if STYLE == "sivp":
+            s.page_width = Cm(21.0)
+            s.page_height = Cm(29.7)
+            m = 2.4
+        else:
+            s.page_width = Cm(21.59)      # US Letter，8.5 in
+            s.page_height = Cm(27.94)     # 11 in
+            m = 2.54                      # 1 in 页边距，版心 16.51 cm
+        s.left_margin = Cm(m)
+        s.right_margin = Cm(m)
+        s.top_margin = Cm(m)
+        s.bottom_margin = Cm(m)
+        if STYLE == "jei":
+            _page_number_footer(s)
 
 
 def H(doc, text, level=1):
@@ -157,12 +217,15 @@ def H(doc, text, level=1):
     p.paragraph_format.keep_with_next = True
     r = p.add_run(text)
     r.bold = True
-    r.font.size = Pt(13 if level == 1 else 11)
+    r.font.size = Pt((13 if level == 1 else 11) if STYLE == "sivp"
+                    else (12 if level == 1 else 10.5))
     r.font.name = "Times New Roman"
     return p
 
 
-def P(doc, text, just=True, size=10.5, italic=False, space_after=6):
+def P(doc, text, just=True, size=None, italic=False, space_after=None):
+    size = (10.5 if STYLE == "sivp" else 10) if size is None else size
+    space_after = (6 if STYLE == "sivp" else 0) if space_after is None else space_after
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     if just:
@@ -175,10 +238,18 @@ def P(doc, text, just=True, size=10.5, italic=False, space_after=6):
 
 
 def CAP(doc, text, size=9):
+    # SPIE 的图表题注在编号后带句点：Fig. 1. ... / Table 3c. ...
+    # Springer 那一版不带，所以只在 jei 下改。
+    if STYLE == "jei":
+        import re as _re
+        text = _re.sub(r"^(Fig\.|Table)\s+(\d+[a-c]?)\s+", r"\1 \2. ", text)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.space_before = Pt(3)
     p.paragraph_format.space_after = Pt(10)
+    _single_line(p)
+    # 题注不许跨页劈开：图在第 5 页、题注后半截落到第 6 页，读者就对不上号了
+    p.paragraph_format.keep_together = True
     r = p.add_run(text)
     r.font.size = Pt(size)
     r.font.name = "Times New Roman"
@@ -186,6 +257,12 @@ def CAP(doc, text, size=9):
 
 
 def FIGURE(doc, name, caption, width_cm=16.0):
+    # JEI 版正文是双倍行距，整幅图一次占掉两倍行高的位置，
+    # 图稍大就整块被推到下一页、上一页留半个空白。缩到 0.86 倍后，
+    # 绝大多数图能在剩余空间里落位，页数也从 21 降到 20 上下。
+    # 印刷版由 SPIE 按栏宽重排，这里的宽度只影响送审稿的观感。
+    if STYLE == "jei":
+        width_cm = width_cm * 0.86
     path = os.path.join(FIG, name + ".png")
     if not os.path.isfile(path):
         sys.stderr.write("[warn] missing figure %s\n" % path)
@@ -194,6 +271,10 @@ def FIGURE(doc, name, caption, width_cm=16.0):
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(8)
     p.paragraph_format.space_after = Pt(2)
+    # 图和题注必须同页：双倍行距下图的段落一旦落在页底，
+    # 题注会被推到下一页，读者对不上号。
+    p.paragraph_format.keep_with_next = True
+    _single_line(p)
     p.add_run().add_picture(path, width=Cm(width_cm))
     CAP(doc, caption)
 
@@ -227,6 +308,7 @@ def TABLE(doc, header, rows, caption, col_w=None, aligns=None, fontsize=8.6):
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before = Pt(2)
         p.paragraph_format.space_after = Pt(2)
+        _single_line(p)
         r = p.add_run(h)
         r.bold = True
         r.font.size = Pt(fontsize)
@@ -249,6 +331,7 @@ def TABLE(doc, header, rows, caption, col_w=None, aligns=None, fontsize=8.6):
                                else WD_ALIGN_PARAGRAPH.LEFT)
             p.paragraph_format.space_before = Pt(1.5)
             p.paragraph_format.space_after = Pt(1.5)
+            _single_line(p)
             r = p.add_run(str(v))
             r.font.size = Pt(fontsize)
             r.font.name = "Times New Roman"
@@ -325,6 +408,7 @@ def WIDE_TABLE(doc, caption, groups, col_w=None, fontsize=8.2):
         p.alignment = align
         p.paragraph_format.space_before = Pt(1.4)
         p.paragraph_format.space_after = Pt(1.4)
+        _single_line(p)
         r = p.add_run(str(text))
         r.font.size = Pt(fontsize)
         r.font.name = "Times New Roman"
@@ -372,7 +456,14 @@ def WIDE_TABLE(doc, caption, groups, col_w=None, fontsize=8.2):
 
     if col_w:
         again = list(col_w) * ng
-        for row in t.rows:
+        for i, w in enumerate(again):
+            t.columns[i].width = Cm(w)
+        # 第一行是跨三列的合并格：row.cells 会把同一格重复三次，
+        # 按列设宽会把合并格压回单列宽度（表头三组标题互相压字就是这个原因）。
+        # 所以合并行按整组宽度给，其余行再逐列给。
+        for gi in range(ng):
+            t.cell(0, gi * per).width = Cm(sum(col_w))
+        for row in t.rows[1:]:
             for i, w in enumerate(again):
                 if i < len(row.cells):
                     row.cells[i].width = Cm(w)
@@ -1288,12 +1379,18 @@ def build():
         "hierarchical divergence loss. IEEE Trans. Image Process. 30, 5613-5625 (2021). "
         "https://doi.org/10.1109/tip.2021.3087341",
     ]
+    # SPIE 体例：名在前姓在后、作者间 and、标题加引号、页码 en dash。
+    # 与上面 Springer 那份逐条同源，条目顺序不变，引用号不用动。
+    if STYLE == "jei" and SPIE_REFS and len(SPIE_REFS) == len(refs):
+        refs = list(SPIE_REFS)
     for i, ref in enumerate(refs):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(3)
         p.paragraph_format.left_indent = Cm(0.9)
         p.paragraph_format.first_line_indent = Cm(-0.9)
-        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        # 参考文献左对齐：含 DOI 的长串在两端对齐下会把整行拉开成稀疏的几段，
+        # SPIE 印出来的文献表也是左对齐。
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
         r = p.add_run("[%d] %s" % (i + 1, ref))
         r.font.size = Pt(9)
         r.font.name = "Times New Roman"

@@ -1,16 +1,29 @@
 # -*- coding: utf-8 -*-
-"""生成投稿信 05_Cover_Letter.docx（一页，SIVP 口径）。"""
+"""生成投稿信（一页）。
 
+两个口径：
+  --journal sivp  -> 05_Cover_Letter.docx      投 Signal, Image and Video Processing
+  --journal jei   -> 05_Cover_Letter_JEI.docx  投 Journal of Electronic Imaging（SPIE）
+
+两封信的正文骨架相同，差别在抬头、刊名、以及投 JEI 时多出来的一段：
+说明文章的落点是成像系统的评测与性能分析（JEI 的收稿范围），
+并声明走订阅（Green）通道、不申请开放获取、因此不产生 APC。
+"""
+
+import argparse
 import os
 
 from docx import Document
 from docx.shared import Pt, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
-OUT = r"C:/Users/Administrator/Desktop/RGBT跟踪课题/05_Cover_Letter.docx"
+ROOT = r"C:/Users/Administrator/Desktop/RGBT跟踪课题"
+
+HEAD_SIVP = ("To the Editor-in-Chief, Signal, Image and Video Processing", False)
+HEAD_JEI = ("To the Editor-in-Chief, Journal of Electronic Imaging", False)
 
 PARAS = [
-    ("To the Editor-in-Chief, Signal, Image and Video Processing", False),
+    HEAD_SIVP,
     ("", False),
     ("Dear Editor,", False),
     ("", False),
@@ -65,20 +78,69 @@ PARAS = [
 ]
 
 
+JEI_SCOPE = (
+    "The paper suits the journal because of what it measures rather than what it proposes. The "
+    "readership of this journal builds and integrates imaging systems, and the question here is "
+    "a system question: inside a thermal-visible tracking pipeline, which failures can be "
+    "detected from the tracker\u2019s own output at no extra sensing cost, and which cannot. The "
+    "answer is quantitative, it is obtained on the standard public benchmark under the same "
+    "evaluation convention the field uses, and the whole measurement chain is released as "
+    "scripts, so a reader can re-run it and a designer can budget against it: a gate fed only by "
+    "box dynamics recovers the abrupt losses at AUC 0.692 and needs appearance evidence for the "
+    "gradual ones, which are about two fifths of all failures."
+)
+
+JEI_OA = (
+    "The manuscript is submitted under the subscription route of the journal\u2019s hybrid "
+    "open-access model. I do not request gold open access, and no article processing charge "
+    "applies to this submission."
+)
+
+
+def paras_for(journal):
+    """按目标刊改抬头、刊名，并把"为什么适合这个刊"那一段换成该刊的落点。"""
+    out = []
+    for text, bold in PARAS:
+        if text.startswith("To the Editor-in-Chief"):
+            text = HEAD_JEI[0] if journal == "jei" else HEAD_SIVP[0]
+        if "as an original research article" in text:
+            name = ("Journal of Electronic Imaging" if journal == "jei"
+                    else "Signal, Image and Video Processing")
+            text = text.replace("Signal, Image and Video Processing", name)
+        if text.startswith("I think the result suits the journal"):
+            text = JEI_SCOPE if journal == "jei" else text
+            out.append((text, bold))
+            if journal == "jei":
+                out.append(("", False))
+                out.append((JEI_OA, False))
+            continue
+        out.append((text, bold))
+    return out
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--journal", default="sivp", choices=("sivp", "jei"))
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+
+    out_path = a.out or os.path.join(
+        ROOT, "05_Cover_Letter.docx" if a.journal == "sivp" else "05_Cover_Letter_JEI.docx")
+
     doc = Document()
     st = doc.styles["Normal"]
     st.font.name = "Times New Roman"
     st.font.size = Pt(10.5)
-    for s in doc.sections:
-        s.page_width = Cm(21.0)
-        s.page_height = Cm(29.7)
-        s.left_margin = Cm(2.5)
-        s.right_margin = Cm(2.5)
-        s.top_margin = Cm(2.5)
-        s.bottom_margin = Cm(2.5)
+    for s_ in doc.sections:
+        # 两刊都用 A4：信是给编辑看的，不参与排版，A4 在任何系统里都不会变形
+        s_.page_width = Cm(21.0)
+        s_.page_height = Cm(29.7)
+        s_.left_margin = Cm(2.5)
+        s_.right_margin = Cm(2.5)
+        s_.top_margin = Cm(2.5)
+        s_.bottom_margin = Cm(2.5)
 
-    for text, bold in PARAS:
+    for text, bold in paras_for(a.journal):
         # 空行不生成空段落：空段落也占一整行，十来个就能把信顶到第二页
         if not text:
             continue
@@ -90,8 +152,8 @@ def main():
         r.font.name = "Times New Roman"
         r.font.size = Pt(10.5)
 
-    doc.save(OUT)
-    print("written:", OUT.replace("\\", "/"))
+    doc.save(out_path)
+    print("written:", out_path.replace("\\", "/"))
 
 
 if __name__ == "__main__":
