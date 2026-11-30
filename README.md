@@ -1,7 +1,6 @@
-# Failure Anatomy of RGB-T Tracking
+# Failure Anatomy of Visible–Thermal Tracking
 
-Code and results for the paper *Failure Anatomy of RGB-T Tracking: Temporal Drift Dominates,
-and Box Dynamics Only See Part of It*.
+Code and results for the paper *Failure Anatomy of Visible–Thermal Tracking: Temporal Drift Dominates and Box-Based Reliability Signals Have Intrinsic Limits*.
 
 The paper does not propose a tracker. It dissects RGBT234 frame by frame using the official
 annotations plus the per-frame outputs that four published trackers have released
