@@ -35,7 +35,7 @@ from docx.oxml import OxmlElement
 ROOT = os.environ.get("ANATOMY_ROOT", r"C:/Users/Administrator/Desktop/RGBT跟踪课题")
 # 代码仓库地址：Data availability 里必须真实可访问。
 # push 到自己的账号后，用环境变量覆盖即可，别去正文里找字符串改。
-REPO_URL = os.environ.get("ANATOMY_REPO", "https://github.com/rgbt-anatomy/failure-anatomy")
+REPO_URL = os.environ.get("ANATOMY_REPO", "https://github.com/kcyq1982/failure-anatomy")
 
 # 路径一律可覆盖，默认值只对作者的机器成立。
 # 仓库里的用法：python build_manuscript.py --work work --fig figures --out paper.docx
