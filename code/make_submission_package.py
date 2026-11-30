@@ -94,9 +94,11 @@ Open Access 这一步（决定要不要掏钱）
 必须填对的系统字段
   Article type：Original Research Paper（不是 Review，不是 Letter）
   Journal section：常规栏目，不要硬塞 Special Section，除非当期征稿主题正好对上
+  Corresponding author ORCID：0009-0003-7006-8828（题名页已填，系统里再填一次）
   Abstract：直接粘正文摘要（249 词，上限 250）
   Keywords / Index terms：6 个，与正文一致
-  Suggested reviewers：3-5 个，候选名单与禁忌见《投稿操作单_JEI.md》
+  Suggested reviewers：3-5 个，直接复制 04_Suggested_Reviewers.txt 里的姓名/单位/邮箱/理由，
+                       三个人的邮箱都来自他们自己论文的通讯地址，不用再查
   Opposed reviewers：留空
 
 图号与正文严格对应：Fig. 1 流程图，Fig. 2 失效集一致性，Fig. 3 失效结构，
@@ -109,6 +111,65 @@ AUTHOR = "Teng Wen"
 AFFIL = ("School of Information Engineering, Shaanxi Institute of International Trade "
          "& Commerce, Xi\u2019an 712046, China")
 MAIL = "147937298@qq.com"
+
+# ORCID 由环境变量 ANATOMY_ORCID 或 --orcid 传入；空着就写占位符。
+# 校验位按 ISO 7064 mod 11-2 算一遍，打错一个数字当场就能发现，
+# 不用等到 msubmit 报错，或者更糟——录用后才发现作者号不是自己的。
+ORCID = (os.environ.get("ANATOMY_ORCID") or "").strip()
+
+
+def orcid_ok(code):
+    """校验 ORCID：16 位，前 15 位数字，末位是校验字符（0-9 或 X）。"""
+    c = code.replace("-", "").replace(" ", "").upper()
+    if len(c) != 16:
+        return False, "长度不是 16 位（应为 0000-0000-0000-0000）"
+    if not c[:15].isdigit():
+        return False, "前 15 位必须都是数字"
+    total = 0
+    for ch in c[:15]:
+        total = (total + int(ch)) * 2
+    chk = (12 - total % 11) % 11
+    chk = "X" if chk == 10 else str(chk)
+    if c[15] != chk:
+        return False, "校验位不对（第 16 位应为 %s）" % chk
+    return True, "%s-%s-%s-%s" % (c[0:4], c[4:8], c[8:12], c[12:16])
+
+
+# 推荐审稿人：邮箱全部取自他们自己论文的通讯地址，不是猜的。
+# 选人逻辑——JEI 的读者是做成像系统的人，所以优先热红外跟踪与评测协议这两条线；
+# 被评测的四个跟踪器和 RGBT234 的作者一律不列，编辑一看有利益冲突就整份推荐作废。
+REVIEWERS = [
+    ("Michael Felsberg", "michael.felsberg@liu.se",
+     "Link\u00f6ping University, Sweden",
+     "Organised the VOT-TIR thermal infrared tracking challenge; works on tracking "
+     "evaluation and on failure modes in infrared imagery."),
+    ("Matej Kristan", "matej.kristan@fri.uni-lj.si",
+     "University of Ljubljana, Slovenia",
+     "Leads the VOT evaluation effort; the per-frame failure taxonomy and the grouped "
+     "cross-validation used here are directly in his area."),
+    ("Amanda Berg", "amanda.berg@liu.se",
+     "Link\u00f6ping University, Sweden",
+     "Built one of the standard thermal infrared tracking benchmarks and has published "
+     "on why thermal tracking differs from visible tracking."),
+]
+
+
+def reviewers_txt():
+    out = ["Suggested reviewers for Journal of Electronic Imaging",
+           "Manuscript: " + TITLE, "",
+           "None of the three has co-authored with the author, and none is an author of",
+           "RGBT234, APFNet, DMCNet, MANet or MANet++ - the benchmark and the trackers this",
+           "paper analyses. Addresses are taken from the corresponding-author lines of",
+           "their own publications.", ""]
+    for i, (name, mail, aff, why) in enumerate(REVIEWERS, 1):
+        out += ["%d. %s" % (i, name),
+                "   Affiliation: %s" % aff,
+                "   E-mail: %s" % mail,
+                "   Why: %s" % why, ""]
+    out += ["Do not suggest (conflict of interest): Chenglong Li, Dong Wang, Huchuan Lu,",
+            "Peng Zhang, Andong Lu - authors of RGBT234 and of the four evaluated trackers.",
+            ""]
+    return "\n".join(out)
 
 
 def title_page(path):
@@ -142,8 +203,15 @@ def title_page(path):
     line("Corresponding author", size=11, bold=True, after=2)
     line("%s, %s" % (AUTHOR, MAIL), after=12)
     line("ORCID", size=11, bold=True, after=2)
-    line("[to be completed before submission — format 0000-0000-0000-0000]",
-         italic=True, after=18)
+    if ORCID:
+        ok, msg = orcid_ok(ORCID)
+        if not ok:
+            print("[fail] ORCID 校验不通过：%s（%s）" % (ORCID, msg))
+            raise SystemExit(2)
+        line(msg, after=18)
+    else:
+        line("[to be completed before submission — format 0000-0000-0000-0000]",
+             italic=True, after=18)
     line("Declarations", size=11, bold=True, after=4)
     line("Funding: not applicable.", after=2)
     line("Competing interests: the author declares no competing interests.", after=2)
@@ -158,8 +226,12 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--journal", default="sivp", choices=("sivp", "jei"))
+    ap.add_argument("--orcid", default="",
+                    help="通讯作者 ORCID，如 0000-0002-1825-0097；也可用环境变量 ANATOMY_ORCID")
     a = ap.parse_args()
-    global OUT
+    global OUT, ORCID
+    if a.orcid:
+        ORCID = a.orcid.strip()
     jei = (a.journal == "jei")
     OUT = OUT_JEI if jei else OUT_SIVP
 
@@ -206,6 +278,10 @@ def main():
     for name in sorted(os.listdir(TAB)):
         shutil.copy2(os.path.join(TAB, name), os.path.join(OUT, "Supplementary", name))
     print("  -> Supplementary/（4 个 JSON + 6 个表格文件）")
+
+    io.open(os.path.join(OUT, "04_Suggested_Reviewers.txt"), "w",
+            encoding="utf-8").write(reviewers_txt())
+    print("  -> 04_Suggested_Reviewers.txt")
 
     note = NOTE_JEI if jei else NOTE_SIVP
     io.open(os.path.join(OUT, "00_上传顺序.txt"), "w", encoding="utf-8").write(note)
