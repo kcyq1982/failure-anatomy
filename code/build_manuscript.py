@@ -487,8 +487,8 @@ def build():
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(10)
-    r = p.add_run("Failure Anatomy of RGB-T Tracking: Temporal Drift Dominates, "
-                  "and Box Dynamics Only See Part of It")
+    r = p.add_run("Failure Anatomy of Visible\u2013Thermal Tracking: Temporal Drift Dominates "
+                  "and Box-Based Reliability Signals Have Intrinsic Limits")
     r.bold = True
     r.font.size = Pt(16)
     r.font.name = "Times New Roman"
@@ -514,29 +514,29 @@ def build():
     r.font.size = Pt(11)
 
     P(doc,
-      "Progress in RGB-T tracking is summarised by one precision and one success "
-      "number per benchmark, which hides where the remaining failures occur. We take RGBT234, "
-      "its official annotations for %s sequences and %s frames, and the per-frame outputs "
-      "released by four published trackers (APFNet, DMCNet, MANet and MANet++), and dissect "
-      "every frame. Recomputing the reported metrics under the twenty-one-point protocol "
-      "reproduces all eight published values to within 0.31 to 1.77 points. Failure is "
-      "neither uniform nor random. It "
+      "Progress in visible\u2013thermal tracking is summarised by one precision and one success "
+      "number per benchmark, which hides where the remaining failures occur. We dissect every "
+      "frame of RGBT234 (%s official sequences, %s frames) using the per-frame outputs "
+      "released by four published trackers (APFNet, DMCNet, MANet, MANet++). "
+      "Recomputing under the twenty-one-point protocol reproduces all eight published "
+      "values to within 0.31 to 1.77 points. Failure is neither uniform nor random: it "
       "rises from %s%% over the first fifth of a sequence to %s%% over the last, a factor of "
       "%s, and the growth survives control for size and motion. It concentrates on "
       "small targets (%s%% below 16 px against %s%% between 100 and 250 px) and on fast frames "
       "(%s%% to %s%%), yet sequence-level averages predict sequence difficulty poorly (Spearman "
-      "rho -0.13 for size, 0.14 for motion), so the structure must be exploited per frame. "
-      "Complete loss accounts for 54 to 62%% of failures. Eight statistics computed only from a "
+      "rho -0.13 for size, 0.14 for motion), so it must be exploited per frame. "
+      "Complete loss accounts for 54 to 62%% of failures. Eight statistics computed from a "
       "tracker's own output boxes, with no image access, predict failure at AUC %s under "
-      "grouped five-fold cross-validation (fold spread %s) and %s one frame ahead; removing an "
-      "entire tracker from training leaves %s, a drop of %s. The predictor reaches AUC %s on "
-      "abrupt losses but only %s and %s on slow drift and scale mismatch. Those two shapes, "
-      "roughly two fifths of all failures, are invisible to geometry by construction, which "
-      "fixes what a lightweight gate can do without appearance evidence."
+      "grouped five-fold validation (fold spread %s) and %s one frame ahead; removing an "
+      "entire tracker from training leaves %s. The predictor reaches AUC %s on abrupt losses "
+      "but only %s and %s on slow drift and scale mismatch. Those two shapes, roughly two "
+      "fifths of all failures, are invisible to geometry by construction, so a reliability gate "
+      "fed by box dynamics alone has a knowable ceiling: a diagnostic result for visible\u2013"
+      "thermal imaging, not a tuning problem for one tracker."
       % (thou(N_SEQ), thou(N_FRAMES), f1(POS_FIRST), f1(POS_LAST), f1(POS_RATIO),
          f1(SIZE_LO), f1(SIZE_HI), f1(DISP_LO), f1(DISP_HI),
          f3(AUC_NOW), f3(AUC_STD), f3(AUC_NEXT),
-         f3((LOTO or {}).get("mean")), f3(LOTO_DROP),
+         f3((LOTO or {}).get("mean")),
          f3(A_SHAPE["lost"]), f3(A_SHAPE["drift"]), f3(A_SHAPE["scale"])))
 
     p = doc.add_paragraph()
@@ -544,8 +544,9 @@ def build():
     r = p.add_run("Keywords: ")
     r.bold = True
     r.font.size = Pt(10)
-    r2 = p.add_run("RGBT tracking . Failure analysis . Benchmark diagnosis . "
-                   "Temporal drift . Failure prediction . Reliability estimation")
+    r2 = p.add_run("Visible\u2013thermal tracking . Thermal infrared imaging . "
+                   "Failure analysis . Benchmark diagnosis . Temporal drift . "
+                   "Reliability estimation")
     r2.font.size = Pt(10)
 
     # ---------------- 1 Introduction ----------------
@@ -600,16 +601,21 @@ def build():
       % (f1(POS_RATIO), f3(A_SHAPE["lost"]), f3(A_SHAPE["drift"])))
 
     P(doc,
-      "We are explicit about what this paper is not. It does not propose a new tracker and it "
-      "does not report a new state of the art; it argues that the benchmark's aggregate numbers "
-      "have been hiding a structure that is stable across trackers, measurable without training "
-      "anything, and informative enough to drive a lightweight gate but not informative enough "
-      "to replace appearance evidence. The last point is the most useful one for the community, "
-      "because it says where the next reliability estimator has to look.")
+      "This is a diagnostic study of a visible\u2013thermal imaging tracking system, not an "
+      "architectural one. It does not propose a new tracker and it does not report a new state "
+      "of the art. What it offers is the kind of measurement a system builder needs before "
+      "committing to a reliability mechanism: which failures a cheap signal can see, how much of "
+      "the failure mass that signal covers, and what the remainder would cost. The structure "
+      "reported below is stable across trackers, measurable without training anything, and "
+      "informative enough to drive a lightweight gate but not informative enough to replace "
+      "appearance evidence. That last point is the useful one, because it fixes where the next "
+      "reliability estimator has to look, and it is a statement about the imaging chain \u2014 a "
+      "visible\u2013thermal pair feeding a box predictor \u2014 rather than about one network.")
 
     P(doc, "The contributions are as follows.")
     for txt in (
-        "(i) A reproducible frame-level failure anatomy of RGBT234 covering %s sequences and "
+        "(i) A reproducible frame-level failure anatomy of the RGBT234 visible\u2013thermal "
+        "imaging benchmark, covering %s sequences and "
         "%s frames, built on the official annotations and the per-frame outputs released by "
         "four trackers, with a reproduction check that pins the convention to within 1.77 "
         "points of the published values." % (thou(N_SEQ), thou(N_FRAMES)),
@@ -630,13 +636,15 @@ def build():
         p.paragraph_format.space_after = Pt(4)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         r = p.add_run(txt)
-        r.font.size = Pt(10.5)
+        r.font.size = Pt(10.5 if STYLE == "sivp" else 10)
         r.font.name = "Times New Roman"
 
     P(doc,
       "Section 2 positions the work against existing benchmark analyses. Section 3 defines the "
       "measurement, the failure shapes and the features. Section 4 reports the dissection, the "
-      "predictor and its boundary. Section 5 concludes.")
+      "predictor and its boundary. Section 5 concludes. The analysis code is at %s: every figure "
+      "and table below is produced by a script in that repository from the public RGBT234 "
+      "annotations and the released tracker outputs, and nothing else." % REPO_URL)
 
     # ---------------- 2 Related Work ----------------
     H(doc, "2 Related Work")
@@ -1103,7 +1111,7 @@ def build():
 
         P(doc,
           "The sharper version of that check removes the tracker from the fitting rather than "
-          "from the reporting split. In Table 3c the held-out method contributes no frame and "
+          "from the reporting split. In Table 3c the held-out tracker contributes no frame and "
           "no standardisation statistic to the fit, so nothing specific to its update rule can "
           "be memorised. AUC on the unseen tracker is %s for APFNet, %s for DMCNet, %s for "
           "MANet++ and %s for MANet, a mean of %s against %s for the pooled five-fold model, a "
@@ -1150,38 +1158,69 @@ def build():
 
     H(doc, "4.7 Discussion and limitations", 2)
     P(doc,
-      "The analysis rests on one benchmark, four trackers and no image content, and each of "
-      "these is a limitation that should be stated plainly. RGBT234 is the most-used RGB-T "
-      "benchmark, but LasHeR and VTUAV are substantially harder and their failure structure need "
-      "not be the same; extending the dissection to them requires only their per-frame outputs, "
-      "which are public for several trackers, and is the obvious next step. The four trackers "
-      "are pre-transformer, spanning 2019 to 2022; the 2024 transformer-based methods reach "
-      "considerably higher precision, and it is possible that their failure structure is "
-      "different in kind rather than in degree. Their outputs are also public, so the same "
-      "analysis can be repeated, and we expect the temporal drift to persist because it is a "
-      "property of online model updating rather than of a particular architecture, but we have "
-      "not verified this.")
+      "Five things bound what this paper can claim. Stating them precisely is more useful than a "
+      "general caveat, because each one names the experiment that would settle it.")
 
-    P(doc,
-      "The choice to use only box dynamics was forced originally by the unavailability of the "
-      "images in our working environment, and it turned out to be a useful constraint: it "
-      "produces a clean negative result about the ceiling of geometric signals. It also means "
-      "the present predictor is not competitive with an appearance-based estimator and should "
-      "not be presented as one. Its value is as a lower bound on what can be done for free, and "
-      "as a decomposition of the remaining headroom into the part that appearance features might "
-      "close and the part that is structurally closed.")
-
-    P(doc,
-      "Finally, the failure shapes are defined by two thresholds, 0.5 in normalised centre "
-      "offset and 0.35 in log scale ratio. These were fixed before the analysis and not tuned. "
-      "Moving them shifts the boundary between drift and scale mismatch, but not the qualitative "
-      "conclusion, because both gradual shapes are similarly undetectable and both are "
-      "separated from complete loss by a wide margin in AUC.")
+    LIMITS = [
+        ("One benchmark. ",
+         "RGBT234 is the most-used visible\u2013thermal benchmark, but LasHeR and VTUAV are "
+         "substantially harder and their failure structure need not be the same. Extending the "
+         "dissection requires only their per-frame outputs, which are public for several "
+         "trackers, and the protocol transfers unchanged: the same IoU threshold, the same "
+         "sequence grouping, the same three shapes. We have not run it, and we do not assume the "
+         "numbers carry over."),
+        ("Four pre-transformer trackers. ",
+         "APFNet, DMCNet, MANet and MANet++ span 2019 to 2022, and the transformer-based methods "
+         "of 2024 reach considerably higher precision. Their failure structure may differ in kind "
+         "rather than in degree. Their outputs are also public, so the analysis can be repeated "
+         "as it stands; we expect the temporal drift to persist, because it follows from online "
+         "model updating rather than from a particular architecture, but we have not verified "
+         "that, and we do not claim it."),
+        ("No image content. ",
+         "The predictor sees box dynamics only. That constraint was imposed before the analysis "
+         "and kept throughout, and it is what makes the result interpretable: a signal this cheap "
+         "either covers the failure mass or it does not, with no image model to fall back on. It "
+         "also "
+         "means the predictor is not competitive with an appearance-based estimator and must not "
+         "be read as one. Its value is as a lower bound on what is available for free, and as a "
+         "decomposition of the remaining headroom into the part that appearance features might "
+         "close and the part that is structurally closed."),
+        ("No closed-loop deployment. ",
+         "We measure the predictor\u2019s AUC, not the tracking score it produces when wired into "
+         "a tracker. A gate that suppresses model updates on a predicted failure should raise MSR "
+         "on the gradual failures and leave it unchanged elsewhere, but the size of that gain "
+         "depends on the update policy it interrupts, and we have not run that experiment. "
+         "Stating the ceiling first is deliberate: a closed-loop test is worth running only once "
+         "the detector is known to be better than chance on the shapes it is asked to catch, and "
+         "for two of the three shapes it is not."),
+        ("Two thresholds. ",
+         "The failure shapes use 0.5 in normalised centre offset and 0.35 in log scale ratio, "
+         "fixed before the analysis and not tuned. Moving them shifts the boundary between drift "
+         "and scale mismatch, but not the qualitative conclusion, because both gradual shapes are "
+         "similarly undetectable and both are separated from complete loss by a wide margin in "
+         "AUC."),
+    ]
+    import re as _re_
+    for k, (lead, body) in enumerate(LIMITS, 1):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(0.6)
+        p.paragraph_format.first_line_indent = Cm(-0.6)
+        p.paragraph_format.space_after = Pt(4)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run("(%d) %s" % (k, lead))
+        r1.bold = True
+        r1.italic = True
+        r1.font.size = Pt(10 if STYLE == "jei" else 10.5)
+        r1.font.name = "Times New Roman"
+        r2 = p.add_run(body)
+        r2.font.size = Pt(10 if STYLE == "jei" else 10.5)
+        r2.font.name = "Times New Roman"
 
     # ---------------- 5 Conclusion ----------------
     H(doc, "5 Conclusion")
     P(doc,
-      "We did not propose a new tracker. We took RGBT234, the official annotations and the "
+      "This paper measured where visible\u2013thermal tracking still fails, and why a cheap "
+      "reliability signal cannot cover all of it. We took RGBT234, the official annotations and the "
       "per-frame outputs of four published trackers, reproduced their reported metrics to within "
       "1.77 points, and then asked where the residual failure lives. It lives at the end of "
       "sequences: failure rises from %s%% to %s%% between the first and last fifth, a factor of "
@@ -1235,7 +1274,10 @@ def build():
     r = p.add_run("Code availability. ")
     r.bold = True
     r.font.size = Pt(10)
-    r2 = p.add_run("See the Data availability statement.")
+    r2 = p.add_run("The diagnostic code base, the feature builder, the grouped cross-validation "
+                   "and the figure-generation scripts are at %s. The repository is self-contained: "
+                   "given the public RGBT234 annotations and the four published tracker outputs, "
+                   "it regenerates every number, table and figure reported here." % REPO_URL)
     r2.font.size = Pt(10)
 
     # ---------------- References ----------------

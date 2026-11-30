@@ -103,8 +103,8 @@ Open Access 这一步（决定要不要掏钱）
 Fig. 4 序列级散点，Fig. 5 分层复核，Fig. 6 可预测性与校准，Fig. 7 按形态的 AUC。
 """
 
-TITLE = ("Failure Anatomy of RGB-T Tracking: Temporal Drift Dominates, "
-         "and Box Dynamics Only See Part of It")
+TITLE = ("Failure Anatomy of Visible\u2013Thermal Tracking: Temporal Drift Dominates and "
+         "Box-Based Reliability Signals Have Intrinsic Limits")
 AUTHOR = "Teng Wen"
 AFFIL = ("School of Information Engineering, Shaanxi Institute of International Trade "
          "& Commerce, Xi\u2019an 712046, China")

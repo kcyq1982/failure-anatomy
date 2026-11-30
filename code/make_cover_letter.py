@@ -27,12 +27,13 @@ PARAS = [
     ("", False),
     ("Dear Editor,", False),
     ("", False),
-    ("Please consider the enclosed manuscript, \u201cFailure Anatomy of RGB-T Tracking: "
-     "Temporal Drift Dominates, and Box Dynamics Only See Part of It\u201d, for publication in "
+    ("Please consider the enclosed manuscript, \u201cFailure Anatomy of Visible\u2013Thermal "
+     "Tracking: Temporal Drift Dominates and Box-Based Reliability Signals Have Intrinsic "
+     "Limits\u201d, for publication in "
      "Signal, Image and Video Processing as an original research article.", False),
     ("", False),
     ("The paper is a measurement study, not a new tracker, and I would rather say that here than "
-     "have a referee discover it. Reported progress in RGB-T tracking is summarised by one "
+     "have a referee discover it. Reported progress in visible\u2013thermal tracking is summarised by one "
      "precision and one success number per benchmark, and those numbers do not say where the "
      "remaining failures are. Using the official RGBT234 annotations and the per-frame outputs "
      "that four published trackers (APFNet, DMCNet, MANet, MANet++) have released, the paper "
