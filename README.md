@@ -2,13 +2,9 @@
 
 Code and results for the paper *Failure Anatomy of Visible–Thermal Tracking: Temporal Drift Dominates and Box-Based Reliability Signals Have Intrinsic Limits*.
 
-The paper does not propose a tracker. It dissects RGBT234 frame by frame using the official
-annotations plus the per-frame outputs that four published trackers have released
-(APFNet, DMCNet, MANet, MANet++), and asks where the residual failure actually lives.
+This is not a tracker paper. It goes through RGBT234 frame by frame, using the official annotations together with the per-frame outputs that four published trackers have released (APFNet, DMCNet, MANet, MANet++), and looks at where the remaining failures sit.
 
-Every number, table and figure in the paper is produced by the scripts in `code/` from public
-data only. Nothing is hand-typed: `build_manuscript.py` reads `results/*.json` and writes the
-manuscript, so the text cannot drift away from the measurement.
+All numbers, tables and figures in the paper come from the scripts in `code/`, computed from public data. The manuscript is generated rather than typed: `build_manuscript.py` reads `results/*.json` and writes the .docx, so the text tracks the measurement.
 
 ## What is here
 
@@ -49,33 +45,24 @@ tables/                    Table 1 - 3, markdown + csv
 | AUC on abrupt loss / drift / scale mismatch | 0.692 / 0.625 / 0.631 |
 | AUC with a whole tracker held out of training | 0.661 (0.591 - 0.694), -0.009 |
 
-The last row is the boundary the paper is about: a predictor built only from the tracker's own
-boxes sees failures that announce themselves in the trajectory, and is blind by construction to
-the ones that do not.
+The last row is what the paper is about. With only the tracker's own boxes as input, a predictor picks up the failures that announce themselves in the trajectory and misses the ones that do not. The limit is structural.
 
 ## Two journal versions from one text
 
-`--style sivp` gives A4, single column, 10.5 pt, single spacing and Springer-style
-references. `--style jei` gives US Letter, single column, 10 pt, double spacing, page numbers
-in the footer, SPIE-style references (`refs_spie.py`) and figure/table captions with a period
-after the number. Neither is double-column: SPIE typesets the printed version itself, and the
-submission copy is single-column by design. Only the layout layer differs, so the two files
-cannot drift apart in content.
+`--style sivp` gives A4, single column, 10.5 pt, single spacing and Springer-style references. `--style jei` gives US Letter, single column, 10 pt, double spacing, page numbers in the footer, SPIE-style references (`refs_spie.py`) and figure/table captions with a period after the number. Neither is double-column: SPIE handles typesetting for the printed version, and the submission copy is single column on purpose. The two styles read the same text; only the layout differs.
 
 ## Data you have to fetch yourself
 
-Two things are not redistributed here, both public:
+Two inputs are not included here; both are public:
 
-1. **Ground truth** - RGBT234 annotations, in the `RGBT234_ALL.pkl` form used by the
-   benchmark code: <https://github.com/mmic-lcl/Datasets-and-benchmark-code>
+1. **Ground truth** - RGBT234 annotations, in the `RGBT234_ALL.pkl` form used by the benchmark code: <https://github.com/mmic-lcl/Datasets-and-benchmark-code>
 2. **Per-frame tracker outputs** - the archives released by the four authors:
    - APFNet <https://github.com/yangmengmeng1997/APFNet>
    - DMCNet <https://github.com/Alexadlu/DMCNet>
    - MANet <https://github.com/Alexadlu/MANet>
    - MANet++ <https://github.com/Alexadlu/MANet_pp>
 
-Put the pkl at `data/RGBT234_ALL.pkl` and the four result archives under `data/results/`.
-The image sequences are **not** needed: every feature in this paper is computed from boxes.
+Put the pkl at `data/RGBT234_ALL.pkl` and the four result archives under `data/results/`. You do not need the image sequences. Every feature here is computed from boxes.
 
 ## Run
 
@@ -95,15 +82,9 @@ python build_manuscript.py     --work work --fig figures --style jei --out paper
 python verify_manuscript.py    --docx paper.docx --work work   # 交稿前体检，见下
 ```
 
-`verify_manuscript.py` re-checks the generated manuscript against the JSON results: 37 headline
-values must appear verbatim, every number in the abstract must appear in the body, no hedging
-words that overclaim, seven figures and five tables, figure numbers strictly increasing, and no
-figure wider than the text block. Exit code 0 means the text has not drifted from the data.
+`verify_manuscript.py` checks the generated manuscript against the JSON results: 37 headline values have to appear verbatim, every number in the abstract has to appear in the body, no overclaiming hedge words, seven figures and five tables, figure numbers strictly increasing, and no figure wider than the text block. Exit code 0 means the manuscript still matches the data files.
 
-`prepare_real_data.py`, `anatomy.py`, `boxfeat.py` and `strat_eval.py` each carry a
-`--selftest` switch that checks the pieces that are easy to get wrong (score conventions,
-feature leakage across the fold boundary, integer overflow in the rank-based AUC). Run them
-before trusting an edit:
+`prepare_real_data.py`, `anatomy.py`, `boxfeat.py` and `strat_eval.py` each carry a `--selftest` switch covering the parts that are easy to get wrong: score conventions, feature leakage across the fold boundary, integer overflow in the rank-based AUC. Run them after an edit:
 
 ```
 python anatomy.py   --selftest
@@ -111,19 +92,14 @@ python boxfeat.py   --selftest
 python strat_eval.py --selftest
 ```
 
-Runtime: the whole pipeline is minutes on a laptop CPU. The 321-parameter model is trained by
-full-batch gradient descent in NumPy; the bottleneck is BLAS, not the data.
+The whole pipeline takes minutes on a laptop CPU. The model has 321 parameters and trains by full-batch gradient descent in NumPy; BLAS sets the runtime.
 
 ## Two conventions that move the numbers
 
-Anyone comparing against these numbers should know them, because they are worth one to three
-points and are stated in Sect. 3.2 of the paper:
+Anyone reproducing these values should know both conventions. Together they are worth one to three points, and both are described in Sect. 3.2 of the paper:
 
-- Success rate is the trapezoidal integral of the 21-point success curve, so a sequence on which
-  the tracker never produces a meaningful box still scores **2.5**, not 0, and a sequence tracked
-  correctly on 40% of its frames scores **41.5**, not 40.0.
-- A tracker that stops emitting output is scored as IoU 0 on those frames, not excused from the
-  denominator. Silence is a failure.
+- Success rate is the trapezoidal integral of the 21-point success curve, so a sequence where the tracker never returns a meaningful box still scores **2.5**, not 0, and a sequence tracked correctly on 40% of its frames scores **41.5**, not 40.0.
+- A tracker that stops emitting output is scored IoU 0 on those frames; they stay in the denominator.
 
 ## Licence
 
