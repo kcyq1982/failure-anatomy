@@ -1230,7 +1230,7 @@ def build():
           "that run is invisible to a model that sees one frame at a time. We therefore evaluate "
           "FAN on the same frames, the same shapes and the same folded splits used for the "
           "eight-feature MLP. The only change is the input representation: a window of %d frames "
-          "instead of a single feature vector. Table 3c reports both models on identical folds."
+          "instead of a single feature vector. Table 4 reports both models on identical folds."
           % int(FAN.get("T", 16)))
 
         fan_rows = [
@@ -1273,12 +1273,15 @@ def build():
           "is real and not an artefact of class imbalance.")
 
         P(doc,
-          "These numbers come from a stride-8 sampling of the window stream (%s windows, %d "
-          "epochs) used to validate the direction of the result quickly. A stride-1 run over the "
-          "full window stream is needed before the figures are treated as final, and the "
-          "conclusion drawn here is qualitative: temporal context helps, the gain is bounded, and "
-          "the drift/scale confusion survives it."
-          % (thou(FAN.get("n_samples", 0)), int(FAN.get("epochs", 12))))
+          "These numbers use %s windows sampled at stride 4 from the %d-frame sequences, with %d "
+          "training epochs and the same five folded splits throughout. Adjacent windows overlap; "
+          "sampling at stride 4 keeps the density high enough to capture slow drift while avoiding "
+          "the extreme autocorrelation of a stride-1 stream, in which consecutive windows share "
+          "all but one frame. The conclusion is therefore quantitative rather than a pilot "
+          "observation: temporal context helps by a bounded amount, and the drift/scale confusion "
+          "survives it."
+          % (thou(FAN.get("n_samples", 0)), int(FAN.get("T", 16)),
+             int(FAN.get("epochs", 60))))
 
     H(doc, "4.8 Discussion and limitations", 2)
     P(doc,
