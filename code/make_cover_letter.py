@@ -153,27 +153,27 @@ def main():
     doc = Document()
     st = doc.styles["Normal"]
     st.font.name = "Times New Roman"
-    st.font.size = Pt(10.5)
+    st.font.size = Pt(10)
     for s_ in doc.sections:
         # 两刊都用 A4：信是给编辑看的，不参与排版，A4 在任何系统里都不会变形
         s_.page_width = Cm(21.0)
         s_.page_height = Cm(29.7)
-        s_.left_margin = Cm(2.5)
-        s_.right_margin = Cm(2.5)
-        s_.top_margin = Cm(2.5)
-        s_.bottom_margin = Cm(2.5)
+        s_.left_margin = Cm(2.2)
+        s_.right_margin = Cm(2.2)
+        s_.top_margin = Cm(2.2)
+        s_.bottom_margin = Cm(2.2)
 
     for text, bold in paras_for(a.journal):
         # 空行不生成空段落：空段落也占一整行，十来个就能把信顶到第二页
         if not text:
             continue
         p = doc.add_paragraph()
-        p.paragraph_format.space_after = Pt(7)
+        p.paragraph_format.space_after = Pt(5)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         r = p.add_run(text)
         r.bold = bold
         r.font.name = "Times New Roman"
-        r.font.size = Pt(10.5)
+        r.font.size = Pt(10)
 
     doc.save(out_path)
     print("written:", out_path.replace("\\", "/"))
