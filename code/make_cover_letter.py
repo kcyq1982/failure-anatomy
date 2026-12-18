@@ -11,6 +11,8 @@
 """
 
 import argparse
+import io
+import json
 import os
 
 from docx import Document
@@ -18,6 +20,15 @@ from docx.shared import Pt, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 ROOT = r"C:/Users/Administrator/Desktop/RGBT跟踪课题"
+
+# FAN 的数字从结果文件读，不在正文里手抄。缺文件时退回最后一次实测值。
+_FAN_JSON = os.environ.get("ANATOMY_FAN", "D:/rgbt_data/work/fan_full.json")
+_FAN = None
+if os.path.isfile(_FAN_JSON):
+    with io.open(_FAN_JSON, encoding="utf-8") as _fp:
+        _FAN = json.load(_fp)
+FAN_NOW = "%.3f" % _FAN["auc_now"] if _FAN else "0.711"
+FAN_NEXT = "%.3f" % _FAN["auc_next"] if _FAN else "0.710"
 
 HEAD_SIVP = ("To the Editor-in-Chief, Signal, Image and Video Processing", False)
 HEAD_JEI = ("To the Editor-in-Chief, Journal of Electronic Imaging", False)
@@ -60,7 +71,7 @@ PARAS = [
      "anticipation network (FAN): a 4,085-parameter temporal model with causal and dilated "
      "convolutions over a 16-frame window of the same box statistics, trained jointly to predict "
      "failure now, failure one frame ahead, and the failure shape. On the same folds it lifts AUC "
-     "from 0.669 to 0.698 and reaches 0.696 one frame ahead, without any new annotation or image "
+     "from 0.669 to " + FAN_NOW + " and reaches " + FAN_NEXT + " one frame ahead, without any new annotation or image "
      "input. Its shape head still confuses drift with scale mismatch, which is the evidence that "
      "the remaining blind spot is structural rather than a matter of capacity. The method is the "
      "novel component of the paper and is released with the diagnostic code.", False),
@@ -96,7 +107,7 @@ JEI_SCOPE = (
     "detected from the tracker\u2019s own output at no extra sensing cost, which cannot, and how "
     "much of the gap can be closed by reading the order of those signals. The answer is "
     "quantitative, obtained on the standard public benchmark under the field\u2019s evaluation "
-    "convention: FAN raises same-frame AUC from 0.669 to 0.698 using only box geometry, while the "
+    "convention: FAN raises same-frame AUC from 0.669 to " + FAN_NOW + " using only box geometry, while the "
     "drift/scale confusion survives it and still needs appearance evidence. The whole "
     "measurement and training chain is released as scripts, so a reader can re-run it and a "
     "designer can budget against it."
