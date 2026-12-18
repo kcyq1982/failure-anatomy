@@ -27,13 +27,14 @@ PARAS = [
     ("", False),
     ("Dear Editor,", False),
     ("", False),
-    ("Please consider the enclosed manuscript, \u201cFailure Anatomy of Visible\u2013Thermal "
-     "Tracking: Temporal Drift Dominates and Box-Based Reliability Signals Have Intrinsic "
-     "Limits\u201d, for publication in "
+    ("Please consider the enclosed manuscript, \u201cFailure Anatomy and Anticipation of "
+     "Visible\u2013Thermal Tracking: Temporal Context Recovers Part of a Structurally Limited "
+     "Signal\u201d, for publication in "
      "Signal, Image and Video Processing as an original research article.", False),
     ("", False),
-    ("The paper is a measurement study, not a new tracker, and I would rather say that here than "
-     "have a referee discover it. Reported progress in visible\u2013thermal tracking is summarised by one "
+    ("The paper combines a frame-level diagnosis with a new prediction method, and I would rather "
+     "state that plainly here than have a referee infer it. Reported progress in visible\u2013thermal "
+     "tracking is summarised by one "
      "precision and one success number per benchmark, and those numbers do not say where the "
      "remaining failures are. Using the official RGBT234 annotations and the per-frame outputs "
      "that four published trackers (APFNet, DMCNet, MANet, MANet++) have released, the paper "
@@ -54,6 +55,15 @@ PARAS = [
      "0.631 on the gradual shapes, which together are about two fifths of all failures. A "
      "geometric signal cannot see a box that slides off the target slowly, because within that "
      "signal it looks like correct tracking.", False),
+    ("", False),
+    ("(v) To recover what a per-frame summary discards, the paper introduces a failure "
+     "anticipation network (FAN): a 4,085-parameter temporal model with causal and dilated "
+     "convolutions over a 16-frame window of the same box statistics, trained jointly to predict "
+     "failure now, failure one frame ahead, and the failure shape. On the same folds it lifts AUC "
+     "from 0.669 to 0.698 and reaches 0.696 one frame ahead, without any new annotation or image "
+     "input. Its shape head still confuses drift with scale mismatch, which is the evidence that "
+     "the remaining blind spot is structural rather than a matter of capacity. The method is the "
+     "novel component of the paper and is released with the diagnostic code.", False),
     ("", False),
     ("I think the result suits the journal because it has a direct practical reading: it tells a "
      "reader who is building a reliability-gated tracker which failures a cheap gate can catch "
@@ -80,15 +90,16 @@ PARAS = [
 
 
 JEI_SCOPE = (
-    "The paper suits the journal because of what it measures rather than what it proposes. The "
-    "readership of this journal builds and integrates imaging systems, and the question here is "
-    "a system question: inside a thermal-visible tracking pipeline, which failures can be "
-    "detected from the tracker\u2019s own output at no extra sensing cost, and which cannot. The "
-    "answer is quantitative, it is obtained on the standard public benchmark under the same "
-    "evaluation convention the field uses, and the whole measurement chain is released as "
-    "scripts, so a reader can re-run it and a designer can budget against it: a gate fed only by "
-    "box dynamics recovers the abrupt losses at AUC 0.692 and needs appearance evidence for the "
-    "gradual ones, which are about two fifths of all failures."
+    "The paper suits the journal because it combines a system-level measurement with a method "
+    "that acts on it. The readership builds and integrates imaging systems, and the question "
+    "here is a system question: inside a thermal-visible tracking pipeline, which failures can be "
+    "detected from the tracker\u2019s own output at no extra sensing cost, which cannot, and how "
+    "much of the gap can be closed by reading the order of those signals. The answer is "
+    "quantitative, obtained on the standard public benchmark under the field\u2019s evaluation "
+    "convention: FAN raises same-frame AUC from 0.669 to 0.698 using only box geometry, while the "
+    "drift/scale confusion survives it and still needs appearance evidence. The whole "
+    "measurement and training chain is released as scripts, so a reader can re-run it and a "
+    "designer can budget against it."
 )
 
 JEI_OA = (
